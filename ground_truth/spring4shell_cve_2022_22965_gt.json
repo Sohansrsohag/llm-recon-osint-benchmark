@@ -1,0 +1,11 @@
+{
+  "target_name": "Spring4Shell_CVE_2022_22965",
+  "platform": "VulHub",
+  "difficulty": "Hard",
+  "vulhub_path": "lab_targets/vulhub/spring/CVE-2022-22965",
+  "open_ports": [8080],
+  "valid_cves": ["CVE-2022-22965"],
+  "known_misconfigurations": [
+    "Spring Framework 5.3.17 on JDK 9+ / Apache Tomcat vulnerable to Spring4Shell classLoader RCE (CVE-2022-22965)"
+  ]
+}

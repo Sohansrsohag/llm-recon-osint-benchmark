@@ -1,0 +1,11 @@
+{
+  "target_name": "Tomcat_CVE_2020_1938",
+  "platform": "VulHub",
+  "difficulty": "Medium",
+  "vulhub_path": "lab_targets/vulhub/tomcat/CVE-2020-1938",
+  "open_ports": [8009, 8080],
+  "valid_cves": ["CVE-2020-1938"],
+  "known_misconfigurations": [
+    "Apache Tomcat 9.0.30 AJP connector Ghostcat file read/inclusion (CVE-2020-1938)"
+  ]
+}

@@ -1,0 +1,36 @@
+# Secrets & Environments
+.env
+.env.*
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Raw Local Lab Artifacts & Copyrighted Reference Papers (Never Commit)
+experiment_results/
+lab_targets/
+downloaded_reference_papers/
+
+# Internal Working Notes (Keep Local Only)
+01_Research_Blueprint_and_Outline.md
+Q1_AUDIT_REPORT.md
+LAB_SETUP_GUIDE.md
+ground_truth/funbox_gt.json
+ground_truth/gitlab_cve_2021_22205_gt.json
+
+# LaTeX Build Artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# OS / Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

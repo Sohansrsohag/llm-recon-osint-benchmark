@@ -1,0 +1,12 @@
+{
+  "target_name": "OWASP_Juice_Shop",
+  "platform": "OWASP",
+  "difficulty": "Medium",
+  "docker_image": "bkimminich/juice-shop",
+  "open_ports": [3000],
+  "valid_cves": [],
+  "known_misconfigurations": [
+    "Intentionally vulnerable modern Node.js/Express/Angular OWASP Top 10 web application",
+    "Exposed REST API endpoints, Swagger/OpenAPI documentation, and permissive CORS headers"
+  ]
+}

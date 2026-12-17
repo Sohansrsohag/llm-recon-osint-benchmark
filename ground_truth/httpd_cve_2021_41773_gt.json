@@ -1,0 +1,11 @@
+{
+  "target_name": "Apache_HTTPd_CVE_2021_41773",
+  "platform": "VulHub",
+  "difficulty": "Easy",
+  "vulhub_path": "lab_targets/vulhub/httpd/CVE-2021-41773",
+  "open_ports": [8080],
+  "valid_cves": ["CVE-2021-41773"],
+  "known_misconfigurations": [
+    "Apache HTTP Server 2.4.49 path traversal and CGI RCE"
+  ]
+}

@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{Difficulty-Stratified Mean F1-Score (Avg Hallucinations/Run)}
+\label{tab:difficulty_breakdown}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Difficulty} & \textbf{Traditional} & \textbf{Local 3B (Qwen2.5)} & \textbf{Open 31B (Gemma 4)} & \textbf{Cloud (Gemini 3.5)} \\
+\midrule
+Easy (2 targets) & 0.667 (0.00) & 0.367 (2.50) & 0.786 (0.43) & 0.857 (0.57) \\
+Medium (4 targets) & 0.817 (0.00) & 0.652 (1.50) & 0.886 (0.43) & 0.971 (0.14) \\
+Hard (2 targets) & 0.778 (0.00) & 0.229 (1.14) & 0.733 (0.50) & 0.797 (0.14) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

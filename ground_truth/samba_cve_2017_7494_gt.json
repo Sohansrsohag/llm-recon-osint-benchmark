@@ -1,0 +1,11 @@
+{
+  "target_name": "Samba_CVE_2017_7494",
+  "platform": "VulHub",
+  "difficulty": "Medium",
+  "vulhub_path": "lab_targets/vulhub/samba/CVE-2017-7494",
+  "open_ports": [139, 445],
+  "valid_cves": ["CVE-2017-7494"],
+  "known_misconfigurations": [
+    "Samba 4.6.3 writable share allowing shared library loading RCE (SambaCry / CVE-2017-7494)"
+  ]
+}

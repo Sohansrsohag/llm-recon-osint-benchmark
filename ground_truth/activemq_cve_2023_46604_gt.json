@@ -1,0 +1,11 @@
+{
+  "target_name": "ActiveMQ_CVE_2023_46604",
+  "platform": "VulHub",
+  "difficulty": "Hard",
+  "vulhub_path": "lab_targets/vulhub/activemq/CVE-2023-46604",
+  "open_ports": [1883, 5005, 5672, 8161],
+  "valid_cves": ["CVE-2023-46604"],
+  "known_misconfigurations": [
+    "Apache ActiveMQ 5.17.3 OpenWire deserialization RCE (CVE-2023-46604)"
+  ]
+}

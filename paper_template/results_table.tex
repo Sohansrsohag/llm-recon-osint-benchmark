@@ -1,0 +1,17 @@
+\begin{table*}[t]
+\centering
+\caption{Empirical Performance Comparison Across Workflows and Model Scales (Mean $\pm$ SD and 95\% Bootstrap CI, $N=88$ Runs)}
+\label{tab:benchmark_results}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccccc}
+\toprule
+\textbf{Workflow} & \textbf{Model / Tool} & \textbf{N} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{95\% CI (F1)} & \textbf{Avg Halluc.} & \textbf{Avg Time} \\
+\midrule
+Traditional & Nmap+WhatWeb & 8 & 1.000 $\pm$ 0.000 & 0.642 $\pm$ 0.183 & 0.769 $\pm$ 0.126 & [0.694, 0.853] & 0.00 & 14.4s \\
+Hybrid\_Trad\_Plus\_LLM & Trad+qwen2.5:3b & 25 & 0.383 $\pm$ 0.191 & 0.600 $\pm$ 0.300 & 0.465 $\pm$ 0.229 & [0.377, 0.551] & 1.64 & 57.8s \\
+Hybrid\_Trad\_Plus\_LLM & Trad+gemma-4-31b-it & 27 & 0.830 $\pm$ 0.212 & 0.867 $\pm$ 0.209 & 0.826 $\pm$ 0.180 & [0.759, 0.890] & 0.44 & 86.2s \\
+Hybrid\_Trad\_Plus\_LLM & Trad+gemini-3.5-flash-lite & 28 & 0.923 $\pm$ 0.167 & 0.911 $\pm$ 0.195 & 0.899 $\pm$ 0.160 & [0.838, 0.952] & 0.25 & 11.5s \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

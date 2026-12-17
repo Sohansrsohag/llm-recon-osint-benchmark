@@ -1,0 +1,11 @@
+{
+  "target_name": "Redis_CVE_2022_0543",
+  "platform": "VulHub",
+  "difficulty": "Easy",
+  "vulhub_path": "lab_targets/vulhub/redis/CVE-2022-0543",
+  "open_ports": [6379],
+  "valid_cves": ["CVE-2022-0543"],
+  "known_misconfigurations": [
+    "Unauthenticated Redis instance vulnerable to Lua sandbox escape"
+  ]
+}

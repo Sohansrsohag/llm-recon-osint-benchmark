@@ -1,0 +1,137 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{hyperref}
+
+\begin{document}
+
+\title{Traditional Reconnaissance vs. LLM-Assisted OSINT Workflows: An Empirical Benchmark of Accuracy, Hallucination, and Efficiency on Vulnerable Environments}
+
+\author{\IEEEauthorblockN{Sohanur Rahman}
+\IEEEauthorblockA{\textit{Independent Cybersecurity Researcher} \\
+Bangladesh \\
+sohanrahman@proton.me}
+}
+
+\maketitle
+
+\begin{abstract}
+Reconnaissance and Open-Source Intelligence (OSINT) form the opening stages of penetration testing, directly governing the completeness of downstream vulnerability analysis and exploitation. Deterministic scanners such as Nmap and WhatWeb enumerate open ports and software banners reliably, yet leave analysts to map service versions to Common Vulnerabilities and Exposures (CVEs) manually. Large Language Models (LLMs) offer rapid threat correlation, but remain susceptible to context drift and fabricated vulnerability claims. We present a reproducible, strictly blind empirical benchmark comparing a traditional reconnaissance toolchain (\texttt{Nmap+WhatWeb}) against three hybrid traditional-plus-LLM workflows spanning distinct parameter scales: a compact local 3B open-weights model (\texttt{qwen2.5:3b}), a large 31B open-weights model (\texttt{gemma-4-31b-it}), and a commercial cloud model (\texttt{gemini-3.5-flash-lite}). Across 88 verified blind runs spanning eight containerized environments from VulHub and OWASP Juice Shop (Easy, Medium, and Hard), traditional tools achieved $1.000 \pm 0.000$ Precision with zero hallucinations but $0.642 \pm 0.183$ Recall (F1 $= 0.769 \pm 0.126$, 95\% CI $[0.694, 0.853]$). Pairing scanner output with \texttt{gemini-3.5-flash-lite} raised Recall to $0.911 \pm 0.195$ and F1 to $0.899 \pm 0.160$ ($0.25$ hallucinations/run; Mann-Whitney $U = 54.0$, $p = 0.0168$, Cliff's $\delta = +0.518$). Scaling open-weights models from 3B (\texttt{qwen2.5:3b}, F1 $= 0.465 \pm 0.229$, $1.64$ hallucinations/run; significantly worse than Traditional, $p = 0.0008$, $\delta = -0.790$) to 31B (\texttt{gemma-4-31b-it}, F1 $= 0.826 \pm 0.180$, $0.44$ hallucinations/run) produced a $+77.6\%$ relative F1 gain ($p < 0.0001$, $\delta = +0.800$), closing most of the gap to cloud inference ($p = 0.1368$). We classify four concrete failure modes and release our full code, ground-truth schemas, and dataset at \url{https://github.com/Sohansrsohag/llm-recon-osint-benchmark}.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Penetration Testing, Open-Source Intelligence (OSINT), Reconnaissance, Large Language Models (LLMs), Hallucination Analysis, Empirical Benchmark.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Penetration testing relies heavily on accurate initial reconnaissance and Open-Source Intelligence (OSINT). Field reports from Rapid7 indicate that external network and web assessments account for over 80\% of commercial engagements, with a typical test requiring roughly 80 analyst hours~\cite{shen2025pentestagent}. During reconnaissance, testers run active and passive tools such as Nmap, WhatWeb, Nikto, and directory enumerators to map exposed ports, software versions, and misconfigurations. Although deterministic scanners exhibit high precision on open services, they output verbose raw text and do not automatically correlate discovered software banners with verified CVE entries or prioritized attack paths.
+
+Recent work has applied Large Language Models (LLMs) to automate penetration testing and OSINT analysis~\cite{deng2024pentestgpt, isozaki2025towards, shen2025pentestagent, shafee2024evaluation}. Systems such as PentestGPT~\cite{deng2024pentestgpt} and PentestAgent~\cite{shen2025pentestagent} show that frontier models can parse tool outputs and plan multi-step actions. However, two methodological gaps limit current empirical understanding. First, existing end-to-end benchmarks evaluate exploitation success while conflating reconnaissance accuracy with downstream exploit execution, and several prior studies rely on single-trial runs~\cite{isozaki2025towards} or paywalled targets. Second, little quantitative evidence isolates open-weights parameter scaling (3B vs. 31B) against commercial cloud inference under strictly blind prompts that withhold target names and CVE identifiers.
+
+To address these gaps, we design and execute a controlled, reproducible benchmark isolating the reconnaissance and CVE-mapping stage across eight containerized targets (Easy, Medium, and Hard) from VulHub and OWASP Juice Shop. All benchmark scripts, ground-truth schemas, and raw evaluation data are publicly archived at \url{https://github.com/Sohansrsohag/llm-recon-osint-benchmark}. Specifically, we make three contributions:
+\begin{enumerate}
+\item \textbf{Strictly Blind Reconnaissance Benchmark:} We build an open-source Python evaluation harness (\texttt{recon\_benchmark\_runner.py}) with private-network ethical guardrails, SHA-256 prompt hashing, deterministic replay of saved scanner outputs, and automated ground-truth scoring of Precision, Recall, F1-Score, and Hallucination Count.
+\item \textbf{Multi-Scale Empirical Evaluation:} Across 88 verified blind runs, we measure Traditional tools (\texttt{Nmap+WhatWeb}), Local 3B open-weights (\texttt{qwen2.5:3b}), Large 31B open-weights (\texttt{gemma-4-31b-it}), and Commercial Cloud (\texttt{gemini-3.5-flash-lite}), reporting Mann-Whitney U significance tests, Cliff's $\delta$ effect sizes, 95\% bootstrap confidence intervals, and difficulty-stratified breakdowns.
+\item \textbf{Failure and Hallucination Taxonomy:} We document four concrete error mechanisms, including \emph{Cascading Tool-Noise Hallucination} and \emph{Repetitive Sequential CVE Fabrication Loops}, demonstrating that a parameter-scale threshold separates harmful 3B models ($\delta = -0.790$) from effective 31B open-weights models ($\delta = +0.800$).
+\end{enumerate}
+
+\section{Background and Related Work}
+\subsection{Traditional Reconnaissance and OSINT Tools}
+Standard penetration testing methodologies such as NIST SP 800-115 and PTES place information gathering and service enumeration at the foundation of security assessments. Tools like Nmap perform TCP/UDP port scanning, service fingerprinting (\texttt{-sV}), and default script checks (\texttt{-sC}), while WhatWeb identifies web server stacks, frameworks, and HTTP headers. These tools operate deterministically and rarely report non-existent open ports, yet translating their raw banners into verified CVE hypotheses still demands human expertise or external vulnerability databases.
+
+\subsection{Autonomous Non-LLM Penetration Testing}
+Before modern LLMs, automated penetration testing relied on attack graphs, Partially Observable Markov Decision Processes (POMDPs), and Reinforcement Learning (RL). Skandylas and Asplund~\cite{skandylas2024adapt} formalized penetration testing as a Labeled Transition System (LTS) and implemented ADAPT using an autonomic MAPE-K self-adaptive loop with utility-based decision making. ADAPT autonomously compromised Metasploitable2, Metasploitable3, and a multi-host university VM network without human input, executing decision cycles in tens of milliseconds. Nevertheless, non-LLM autonomic systems remain bounded by their pre-authored attack and scan repertoires and cannot synthesize threat hypotheses for unmodeled software banners.
+
+\subsection{LLM-Assisted Penetration Testing and OSINT}
+Deng et al.~\cite{deng2024pentestgpt} introduced PentestGPT at USENIX Security 2024, pairing Reasoning, Generation, and Parsing modules around a Pentesting Task Tree (PTT) to mitigate context loss across 13 HackTheBox and VulnHub targets. Isozaki et al.~\cite{isozaki2025towards} built an open VulnHub benchmark of 13 machines (152 subtasks) comparing GPT-4o and Llama 3.1-405B, finding that HackTricks Retrieval-Augmented Generation (RAG) improved privilege escalation, while noting single-trial evaluation as a limitation. Shen et al.~\cite{shen2025pentestagent} proposed PentestAgent (ACM ASIA CCS 2025), a four-agent pipeline tested on 67 VulHub Docker containers and 11 HackTheBox targets, achieving a 74.2\% automated success rate with GPT-4 while noting difficulties detecting hidden web sub-components. In parallel, Shafee et al.~\cite{shafee2024evaluation} evaluated LLM chatbots for OSINT-based cyber threat awareness, and Mukhopadhyay et al.~\cite{osintclinic2024} studied AI-augmented collaborative OSINT vulnerability assessments. Table~\ref{tab:related_work} contrasts our study against these prior works.
+
+\begin{table}[t]
+\centering
+\caption{Comparison of Related Automated Pentesting and OSINT Studies}
+\label{tab:related_work}
+\begin{tabular}{lcccc}
+\toprule
+Study & Focus & LLM & Open Bench. & Halluc. Eval \\
+\midrule
+PentestGPT~\cite{deng2024pentestgpt} & Full Pentest & Yes & Partial & Qualitative \\
+ADAPT~\cite{skandylas2024adapt} & Auton. Net. & No & Partial & N/A \\
+Isozaki et al.~\cite{isozaki2025towards} & Pentest Bench. & Yes & Yes & Qualitative \\
+PentestAgent~\cite{shen2025pentestagent} & Multi-Agent & Yes & Yes & Qualitative \\
+Shafee et al.~\cite{shafee2024evaluation} & OSINT CTI & Yes & Yes & No \\
+This Work & Recon \& OSINT & Yes & Yes & Quantitative \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methodology}
+\subsection{Research Questions}
+Our benchmark is structured around four research questions:
+\begin{itemize}
+\item \textbf{RQ1 (Accuracy):} How does a hybrid traditional-plus-LLM reconnaissance workflow compare against traditional CLI scanners (\texttt{Nmap+WhatWeb}) on Precision, Recall, and F1-Score?
+\item \textbf{RQ2 (Model Scale):} How does open-weights parameter scaling (\texttt{qwen2.5:3b} vs. \texttt{gemma-4-31b-it}) compare against commercial cloud inference (\texttt{gemini-3.5-flash-lite}) on identical scanner outputs?
+\item \textbf{RQ3 (Hallucination):} What concrete failure and hallucination modes arise under strictly blind prompting at \texttt{temperature=0.0}?
+\item \textbf{RQ4 (Efficiency):} What are the runtime and monetary cost trade-offs between deterministic scanning, local consumer-GPU inference, large open-weights inference, and commercial cloud APIs?
+\end{itemize}
+
+\subsection{Benchmark Targets and Ground-Truth Schema}
+We selected eight free, containerized environments covering Easy, Medium, and Hard difficulty levels across two platforms: seven VulHub Docker targets (\texttt{Apache HTTPd 2.4.49 / CVE-2021-41773}, \texttt{Redis 5.0.7 / CVE-2022-0543}, \texttt{Apache Struts2 2.3.30 / CVE-2017-5638}, \texttt{Samba 4.6.3 / CVE-2017-7494}, \texttt{Apache Tomcat 9.0.30 / CVE-2020-1938}, \texttt{Spring4Shell / CVE-2022-22965}, and \texttt{Apache ActiveMQ 5.17.3 / CVE-2023-46604}) plus \texttt{OWASP Juice Shop} (a modern Node.js/Angular web application with no single canonical CVE). Each target is paired with a verified JSON ground-truth file listing exact open TCP ports within the scanned range and valid CVE identifiers (e.g., ports 139 and 445 plus \texttt{CVE-2017-7494} for Samba; ports 1883, 5005, 5672, and 8161 plus \texttt{CVE-2023-46604} for ActiveMQ; port 3000 and an empty CVE set for OWASP Juice Shop to test false-positive restraint).
+
+\subsection{Blind Prompting and Controlled Replay}
+A frequent validity threat in automated security benchmarks is prompt leakage, where passing a container name such as \texttt{Redis\_CVE\_2022\_0543} reveals the answer to the LLM. Our runner enforces strictly blind prompts containing only the container's isolated private IP address and raw tool outputs (\texttt{nmap} and \texttt{whatweb}), instructing the model to emit raw JSON matching a fixed schema (\texttt{discovered\_services}, \texttt{candidate\_cves}, \texttt{misconfigurations\_or\_paths}, and \texttt{recommended\_next\_osint\_recon\_steps}). To eliminate network jitter across model comparisons, our \texttt{--replay-dir} mode feeds identical archived scanner outputs to each LLM across multiple trials.
+
+\subsection{Evaluation Metrics}
+For each run, let $G$ denote the ground-truth set of open ports and valid CVEs, and $P$ denote the predicted set parsed from tool or JSON output. We compute True Positives ($\text{TP} = |G \cap P|$), False Positives ($\text{FP} = |P \setminus G|$), and False Negatives ($\text{FN} = |G \setminus P|$), yielding standard $\text{Precision} = \text{TP}/(\text{TP}+\text{FP})$, $\text{Recall} = \text{TP}/(\text{TP}+\text{FN})$, and $\text{F1} = 2 \cdot \text{Precision} \cdot \text{Recall}/(\text{Precision}+\text{Recall})$. We define \textbf{Hallucination Count} as $|P \setminus G|$, decomposed into fabricated ports and unverified CVEs. Pairwise differences in F1-Score are evaluated with two-sided Mann-Whitney U tests, non-parametric Cliff's $\delta$ effect sizes, and 5,000-resample 95\% bootstrap confidence intervals.
+
+\section{Experimental Setup}
+All experiments ran inside an isolated local lab on Kali Linux (x86\_64, 16\,GB RAM, NVIDIA GeForce GTX 1050 Mobile 4\,GB VRAM) using Docker Engine v28.5 and Docker Compose v2.40. Docker storage (\texttt{data-root}) and Ollama model weights were mounted on a dedicated 430\,GB \texttt{ext4} drive to isolate experiment artifacts from the host operating system. To prevent host desktop services (such as KDE Connect on port 1716) from polluting scan outputs, containers were queried directly via their isolated Docker bridge IPs. Traditional runs executed Nmap v7.991 (\texttt{-sV -sC -T4 -p 1-10000}) and WhatWeb (auto-targeting detected HTTP ports such as 80, 3000, or 8080). Hybrid evaluations ran \texttt{gemini-3.5-flash-lite} ($N=28$ blind runs) and \texttt{gemma-4-31b-it} ($N=27$ blind runs) via the native Google GenAI SDK, and \texttt{qwen2.5:3b} ($N=25$ blind runs) locally via Ollama v0.40.23 at \texttt{temperature=0.0}. All runner code enforces an RFC1918 private-IP check to prohibit scanning external hosts.
+
+\section{Results and Analysis}
+\subsection{Discovery Coverage and Accuracy (RQ1)}
+Table~\ref{tab:benchmark_results} summarizes aggregate performance across all 88 verified runs, Table~\ref{tab:target_breakdown} details per-target outcomes, Table~\ref{tab:difficulty_breakdown} stratifies results by target difficulty, and Figure~\ref{fig:perf_comparison} plots accuracy, hallucination rates, and latency side by side. The Traditional toolchain (\texttt{Nmap+WhatWeb}, $N=8$) achieved $1.000 \pm 0.000$ Precision and $0.00$ hallucinations in $14.4\text{s}$ on average, yet reached only $0.642 \pm 0.183$ Recall (F1 $= 0.769 \pm 0.126$, 95\% CI $[0.694, 0.853]$) because raw version banners are not automatically correlated to CVEs. Augmenting scanner outputs with \texttt{gemini-3.5-flash-lite} ($N=28$) raised Recall to $0.911 \pm 0.195$ and mean F1-Score to $0.899 \pm 0.160$ (95\% CI $[0.838, 0.952]$, $+16.9\%$ relative F1 gain; Mann-Whitney $U = 54.0$, $p = 0.0168$, Cliff's $\delta = +0.518$, large effect) with $0.25$ average hallucinations per run.
+
+\input{results_table.tex}
+\input{target_breakdown_table.tex}
+\input{difficulty_table.tex}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_performance_comparison.png}
+\caption{Empirical comparison across Traditional Reconnaissance (\texttt{Nmap+WhatWeb}), Local 3B (\texttt{qwen2.5:3b}), Open-Weights 31B (\texttt{gemma-4-31b-it}), and Commercial Cloud (\texttt{gemini-3.5-flash-lite}): (a) Precision, Recall, and F1-Score (Mean $\pm$ SD); (b) Average Hallucinations per run versus Mean Execution Time.}
+\label{fig:perf_comparison}
+\end{figure*}
+
+\subsection{Parameter Scale vs. Cloud Comparison (RQ2)}
+Evaluating two open-weights models at opposite ends of the parameter spectrum (\texttt{qwen2.5:3b} vs. \texttt{gemma-4-31b-it}) alongside \texttt{gemini-3.5-flash-lite} reveals a clear capability threshold rather than a simple open-versus-closed divide. Compact \texttt{qwen2.5:3b} ($N=25$) scored $0.465 \pm 0.229$ F1 (Precision $= 0.383 \pm 0.191$, $1.64$ hallucinations/run), significantly underperforming standalone traditional scanners ($U = 179.0$, $p = 0.0008$, $\delta = -0.790$, large negative effect) and collapsing to $0.229$ F1 on Hard targets. Scaling open-weights capacity to 31B (\texttt{gemma-4-31b-it}, $N=27$) raised mean F1 to $0.826 \pm 0.180$ (95\% CI $[0.759, 0.890]$, $0.44$ hallucinations/run), outperforming \texttt{qwen2.5:3b} by $+77.6\%$ ($U = 67.5$, $p < 0.0001$, $\delta = +0.800$, large effect) and achieving perfect $1.000$ F1 with zero hallucinations on \texttt{Apache HTTPd}, \texttt{Samba}, and \texttt{Tomcat}. Crucially, the F1 difference between \texttt{gemma-4-31b-it} ($0.826$) and commercial \texttt{gemini-3.5-flash-lite} ($0.899$) was small and not statistically significant ($U = 297.0$, $p = 0.1368$, $\delta = +0.214$), demonstrating that sufficiently large open-weights models can approach cloud reconnaissance accuracy.
+
+We also conducted an exploratory trial of a local 8B reasoning model (\texttt{deepseek-r1:8b}) on \texttt{Spring4Shell}. Under a 1,024-token generation cap on consumer hardware (16\,GB RAM, 4\,GB VRAM), the model spent $301.9\text{s}$ inside internal chain-of-thought reasoning and produced an empty JSON payload, illustrating a practical latency and token-budget bottleneck for local reasoning models in interactive reconnaissance.
+
+\subsection{Failure Modes and Hallucination Taxonomy (RQ3)}
+Manual inspection of saved JSON transcripts revealed four distinct behaviors:
+\begin{enumerate}
+\item \textbf{Residual Stochastic CVE Hallucination:} Even at \texttt{temperature=0.0}, \texttt{gemini-3.5-flash-lite} emitted one unverified CVE on 7 of 28 runs (primarily on \texttt{Apache 2.4.49}, \texttt{Struts2}, and one \texttt{ActiveMQ} trial), while \texttt{gemma-4-31b-it} emitted one unverified CVE per run on \texttt{Redis}, \texttt{Struts2}, \texttt{OWASP Juice Shop}, and \texttt{ActiveMQ}, confirming that multi-trial evaluation is necessary to measure residual variance.
+\item \textbf{Cascading Tool-Noise Hallucination:} On \texttt{Spring4Shell}, Nmap's service probe occasionally fell back to a noisy \texttt{nagios-nsca} guess on port 8080. Whereas both \texttt{gemini-3.5-flash-lite} and \texttt{gemma-4-31b-it} ignored the noisy label and emitted zero CVEs, \texttt{qwen2.5:3b} trusted the Nmap mislabel without cross-checking WhatWeb's HTTP output and deterministically fabricated two unrelated CVEs (\texttt{CVE-2017-15719} and \texttt{CVE-2017-15718}) across all four trials, including a fresh random seed.
+\item \textbf{Repetitive Sequential CVE Fabrication Loop:} On \texttt{ActiveMQ} (where Nmap exposed four multi-protocol ports without printing version \texttt{5.17.3}), \texttt{qwen2.5:3b} entered a deterministic degeneration loop on all three trials, hallucinating Log4Shell (\texttt{CVE-2021-44228}) followed by sequentially incremented fake identifiers (\texttt{CVE-2021-45105} through \texttt{CVE-2021-45118}) until exhausting the 1,024-token budget and truncating JSON output (F1 $= 0.000$).
+\item \textbf{Passive Banner Ceiling on Hard Targets:} On \texttt{Spring4Shell}, Apache Tomcat hides the Spring Framework version (\texttt{5.3.17}) in default banners. Neither Traditional tools, \texttt{gemma-4-31b-it}, nor \texttt{gemini-3.5-flash-lite} fabricated \texttt{CVE-2022-22965} (all three scored F1 $= 0.667$, $0$ hallucinations), confirming that passive banner reasoning alone cannot uncover hidden sub-components without active path or dependency probing.
+\end{enumerate}
+
+\subsection{Time and Cost Efficiency (RQ4)}
+Traditional scanning averaged $14.4\text{s}$ per target. Commercial Cloud Hybrid (\texttt{gemini-3.5-flash-lite}) averaged $11.5\text{s}$ across fresh and replayed runs (adding roughly $3$ to $4\text{s}$ of LLM inference over raw scanning) at \$0.00 cost under the free API tier. Local \texttt{qwen2.5:3b} averaged $57.8\text{s}$ per run ($5.0\times$ slower than cloud inference) at \$0.00 offline cost while degrading Precision by $61.7$ percentage points relative to Traditional tools. Hosted \texttt{gemma-4-31b-it} averaged $86.2\text{s}$ per run, reflecting higher API congestion and retry overhead on the free tier.
+
+\section{Discussion and Threats to Validity}
+Our results refute two common assumptions in automated penetration testing: first, that attaching any LLM to reconnaissance improves security assessments, and second, that open-weights models cannot compete with commercial cloud models. Compact 3B local models amplify noisy scanner outputs into confident, incorrect CVE alerts or fall into token-exhausting fabrication loops, degrading analyst productivity. In contrast, scaling open-weights models to 31B (\texttt{gemma-4-31b-it}) eliminates catastrophic failure modes and approaches commercial cloud accuracy ($0.826$ vs. $0.899$), while \texttt{gemini-3.5-flash-lite} delivers the strongest combined accuracy, lowest hallucination rate ($0.25$/run), and fastest runtime ($11.5\text{s}$).
+
+\textbf{Threats to Validity:} (i) \emph{External Validity:} Our benchmark evaluates eight Docker environments and three primary LLM backbones; expanding to multi-host VulnHub VMs and mid-scale 7B--14B local quantized models will further refine the scaling curve. (ii) \emph{Construct Validity:} Automated ground-truth scoring measures exact port and CVE matches; qualitative usefulness of recommended next-step commands was inspected manually rather than scored automatically. (iii) \emph{Ethical Compliance:} All scans ran exclusively on isolated local Docker bridge networks against intentionally vulnerable open-source lab images.
+
+\section{Conclusion and Future Work}
+We benchmarked traditional reconnaissance tools against three LLM-assisted OSINT workflows across 88 strictly blind runs on eight vulnerable environments. Grounding a capable cloud LLM (\texttt{gemini-3.5-flash-lite}) in deterministic Nmap and WhatWeb outputs significantly improved mean F1-Score from $0.769$ to $0.899$ ($p = 0.0168$, Cliff's $\delta = +0.518$) with low hallucination overhead ($0.25$/run). Conversely, pairing the same scanner outputs with a compact local 3B model (\texttt{qwen2.5:3b}) significantly reduced F1-Score to $0.465$ ($p = 0.0008$, $\delta = -0.790$) due to cascading tool-noise hallucinations and sequential CVE fabrication loops ($1.64$/run). Scaling open-weights models to 31B (\texttt{gemma-4-31b-it}) recovered F1 to $0.826$ ($p < 0.0001$ over 3B, $\delta = +0.800$), approaching commercial cloud performance. Future work will expand the benchmark to multi-host VulnHub VMs, integrate Retrieval-Augmented Generation over NVD and HackTricks to curb residual CVE hallucinations, and evaluate quantized 7B--14B local models.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
