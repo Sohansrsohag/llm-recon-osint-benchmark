@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this benchmark, dataset, or evaluation harness in your research, please cite it using the metadata below."
+title: "Traditional Reconnaissance vs. LLM-Assisted OSINT Workflows: An Empirical Benchmark of Accuracy, Hallucination, and Efficiency on Vulnerable Environments"
+type: software
+authors:
+  - given-names: "Sohanur"
+    family-names: "Rahman"
+    email: "sohanrahman@proton.me"
+repository-code: "https://github.com/Sohansrsohag/llm-recon-osint-benchmark"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-18"
+keywords:
+  - penetration-testing
+  - reconnaissance
+  - osint
+  - large-language-models
+  - hallucination-analysis
+  - cybersecurity-benchmark

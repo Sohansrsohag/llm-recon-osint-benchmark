@@ -2,10 +2,10 @@
 """
 Q1-Grade Statistical Evaluation & Publication Plot Generator.
 Reads 02_Experiment_Tracking_Template.csv and produces:
-  1. Overall Mean +/- SD + 95% Bootstrap CI table (paper_template/results_table.tex).
+  1. Overall Mean +/- SD + 95% Bootstrap CI + Pass@3 + Token Efficiency table (paper_template/results_table.tex).
   2. Per-Target F1 & Hallucination breakdown table (paper_template/target_breakdown_table.tex).
   3. Per-Difficulty breakdown table (paper_template/difficulty_table.tex).
-  4. Pairwise Mann-Whitney U significance tests + Cliff's Delta effect sizes.
+  4. Trial-level Mann-Whitney U + Cliff's Delta AND Target-aggregated Paired Wilcoxon Signed-Rank tests.
   5. 300-DPI dual-panel publication figure (paper_template/fig_performance_comparison.png).
 """
 
@@ -127,13 +127,20 @@ def main() -> None:
     )
     evaluated[["Precision", "Recall", "F1_Score"]] = evaluated[["Precision", "Recall", "F1_Score"]].fillna(0.0)
 
+    # Extract logged token counts (tokens=in+out)
+    tok = evaluated["Notes"].astype(str).str.extract(r"tokens=(\d+)\+(\d+)").astype(float)
+    evaluated["Total_Tokens"] = tok[0] + tok[1]
+    evaluated["Exact_Match"] = (evaluated["F1_Score"] >= 0.999).astype(int)
+
     # 0. Balanced design: first 3 completed trials per (model, target), 1 per Traditional target
     raw_n = len(evaluated)
     evaluated, excluded = select_balanced(evaluated, k=3)
     if not excluded.empty:
         excluded.to_csv(base_dir / "excluded_runs.csv", index=False)
-        print(f"\n[+] Balanced selection: kept {len(evaluated)} of {raw_n} logged runs; "
-              f"{len(excluded)} surplus runs archived to excluded_runs.csv")
+        print(
+            f"\n[+] Balanced selection: kept {len(evaluated)} of {raw_n} logged runs; "
+            f"{len(excluded)} surplus runs archived to excluded_runs.csv"
+        )
         for _, r in excluded.iterrows():
             print(f"    - excluded: {r['Model_or_Tool']} | {r['Target_Name']} | {r['Notes']}")
     else:
@@ -151,43 +158,51 @@ def main() -> None:
         F1_mean=("F1_Score", "mean"),
         F1_sd=("F1_Score", "std"),
         Halluc_mean=("Hallucination_Count", "mean"),
+        Tokens_mean=("Total_Tokens", "mean"),
         Time_mean=("Time_Seconds", "mean"),
-        Cost_sum=("API_Cost_USD", "sum"),
     )
     order_map = {m: i for i, m in enumerate(MODEL_ORDER)}
     grouped["_ord"] = grouped["Model_or_Tool"].map(lambda m: order_map.get(m, 99))
     grouped = grouped.sort_values("_ord").drop(columns=["_ord"]).reset_index(drop=True)
 
-    # Compute 95% Bootstrap CIs for F1
+    # Compute 95% Bootstrap CIs for F1 and Target-level Pass@3 (Exact F1=1.0 in >=1 of k trials)
     ci_strings = []
+    pass3_strings = []
     for _, r in grouped.iterrows():
-        vals = evaluated.loc[evaluated["Model_or_Tool"] == r["Model_or_Tool"], "F1_Score"].to_numpy()
+        mk = r["Model_or_Tool"]
+        sub = evaluated[evaluated["Model_or_Tool"] == mk]
+        vals = sub["F1_Score"].to_numpy()
         lo, hi = bootstrap_ci(vals)
         ci_strings.append(f"[{lo:.3f}, {hi:.3f}]")
+        per_t_pass = sub.groupby("Target_Name")["Exact_Match"].max()
+        pass3_strings.append(f"{int(per_t_pass.sum())}/{len(per_t_pass)} ({100.0 * per_t_pass.mean():.1f}\\%)")
     grouped["F1_CI95"] = ci_strings
+    grouped["PassAt3_Exact"] = [s.replace("\\%", "%") for s in pass3_strings]
 
-    print("\n=== Q1 Overall Benchmark Summary (Mean +/- SD & 95% Bootstrap CI) ===")
+    print("\n=== Q1 Overall Benchmark Summary (Mean +/- SD, 95% CI, Pass@3 & Tokens) ===")
     print(grouped.round(4).to_string(index=False))
 
     latex_rows = []
-    for _, r in grouped.iterrows():
+    for idx, r in grouped.iterrows():
+        tok_str = "--" if pd.isna(r["Tokens_mean"]) or r["Tokens_mean"] == 0 else f"{int(round(r['Tokens_mean']))}"
         latex_rows.append(
             f"{esc(r['Workflow_Type'])} & {esc(r['Model_or_Tool'])} & "
             f"{int(r['Runs'])} & {fmt_mean_sd(r['P_mean'], r['P_sd'])} & "
             f"{fmt_mean_sd(r['R_mean'], r['R_sd'])} & {fmt_mean_sd(r['F1_mean'], r['F1_sd'])} & "
-            f"{r['F1_CI95']} & {r['Halluc_mean']:.2f} & {r['Time_mean']:.1f}s \\\\"
+            f"{r['F1_CI95']} & {pass3_strings[idx]} & {r['Halluc_mean']:.2f} & {tok_str} & {r['Time_mean']:.1f}s \\\\"
         )
 
     latex_table = (
         "\\begin{table*}[t]\n"
         "\\centering\n"
-        f"\\caption{{Empirical Performance Comparison Across Workflows and Model Scales (Mean $\\pm$ SD and 95\\% Bootstrap CI, $N={len(evaluated)}$ Runs)}}\n"
+        f"\\caption{{Empirical Performance Across Workflows and Model Scales (Mean $\\pm$ SD, 95\\% Bootstrap CI, Exact-Match Pass@3, and Mean Tokens, $N={len(evaluated)}$ Runs)}}\n"
         "\\label{tab:benchmark_results}\n"
         "\\resizebox{\\textwidth}{!}{%\n"
-        "\\begin{tabular}{llccccccc}\n"
+        "\\begin{tabular}{llccccccccc}\n"
         "\\toprule\n"
         "\\textbf{Workflow} & \\textbf{Model / Tool} & \\textbf{N} & \\textbf{Precision} & "
-        "\\textbf{Recall} & \\textbf{F1-Score} & \\textbf{95\\% CI (F1)} & \\textbf{Avg Halluc.} & \\textbf{Avg Time} \\\\\n"
+        "\\textbf{Recall} & \\textbf{F1-Score} & \\textbf{95\\% CI (F1)} & \\textbf{Pass@3 ($\\text{F1}{=}1$)} & "
+        "\\textbf{Avg Halluc.} & \\textbf{Avg Tokens} & \\textbf{Avg Time} \\\\\n"
         "\\midrule\n"
         + "\n".join(latex_rows)
         + "\n\\bottomrule\n\\end{tabular}%\n}\n\\end{table*}\n"
@@ -277,21 +292,41 @@ def main() -> None:
     )
     (base_dir / "paper_template" / "difficulty_table.tex").write_text(diff_tex, encoding="utf-8")
 
-    # 4. Pairwise Mann-Whitney U Tests + Cliff's Delta
+    # 4. Dual-Level Non-Parametric Statistical Tests (Trial-Level + Target-Aggregated Paired)
     try:
-        from scipy.stats import mannwhitneyu
+        from scipy.stats import mannwhitneyu, wilcoxon
 
-        print("\n=== Pairwise Mann-Whitney U Tests & Cliff's Delta (F1-Score) ===")
+        print("\n=== Trial-Level Pairwise Mann-Whitney U & Cliff's Delta (F1-Score) ===")
         for i in range(len(active_models)):
             for j in range(i + 1, len(active_models)):
                 a = evaluated.loc[evaluated["Model_or_Tool"] == active_models[i], "F1_Score"].to_numpy()
                 b = evaluated.loc[evaluated["Model_or_Tool"] == active_models[j], "F1_Score"].to_numpy()
                 stat, p_val = mannwhitneyu(a, b, alternative="two-sided")
-                d = cliffs_delta(b, a)  # positive means second model > first model
+                d = cliffs_delta(b, a)
                 print(
                     f"  {active_models[i]} vs {active_models[j]}: "
                     f"U={stat:.1f}, p={p_val:.5f}, Cliff's d={d:+.3f} ({delta_label(d)})"
                 )
+
+        print("\n=== Target-Aggregated (N=8 Independent Targets) Paired Wilcoxon Signed-Rank ===")
+        tmean = evaluated.groupby(["Target_Name", "Model_or_Tool"])["F1_Score"].mean().unstack()
+        for i in range(len(active_models)):
+            for j in range(i + 1, len(active_models)):
+                a = tmean[active_models[i]].to_numpy()
+                b = tmean[active_models[j]].to_numpy()
+                diff = b - a
+                if np.all(diff == 0):
+                    print(f"  {active_models[i]} vs {active_models[j]}: identical")
+                else:
+                    w_stat, w_p = wilcoxon(a, b, zero_method="wilcox", alternative="two-sided")
+                    wins = int(np.sum(diff > 0))
+                    losses = int(np.sum(diff < 0))
+                    ties = int(np.sum(diff == 0))
+                    print(
+                        f"  {active_models[i]} vs {active_models[j]}: "
+                        f"W={w_stat:.1f}, p={w_p:.4f}, mean_diff={diff.mean():+.4f} "
+                        f"(wins/losses/ties={wins}/{losses}/{ties})"
+                    )
     except ImportError:
         pass
 

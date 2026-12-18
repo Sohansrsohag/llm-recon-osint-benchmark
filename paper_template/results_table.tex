@@ -1,16 +1,16 @@
 \begin{table*}[t]
 \centering
-\caption{Empirical Performance Comparison Across Workflows and Model Scales (Mean $\pm$ SD and 95\% Bootstrap CI, $N=80$ Runs)}
+\caption{Empirical Performance Across Workflows and Model Scales (Mean $\pm$ SD, 95\% Bootstrap CI, Exact-Match Pass@3, and Mean Tokens, $N=80$ Runs)}
 \label{tab:benchmark_results}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{llccccccc}
+\begin{tabular}{llccccccccc}
 \toprule
-\textbf{Workflow} & \textbf{Model / Tool} & \textbf{N} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{95\% CI (F1)} & \textbf{Avg Halluc.} & \textbf{Avg Time} \\
+\textbf{Workflow} & \textbf{Model / Tool} & \textbf{N} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-Score} & \textbf{95\% CI (F1)} & \textbf{Pass@3 ($\text{F1}{=}1$)} & \textbf{Avg Halluc.} & \textbf{Avg Tokens} & \textbf{Avg Time} \\
 \midrule
-Traditional & Nmap+WhatWeb & 8 & 1.000 $\pm$ 0.000 & 0.642 $\pm$ 0.183 & 0.769 $\pm$ 0.126 & [0.694, 0.853] & 0.00 & 14.4s \\
-Hybrid\_Trad\_Plus\_LLM & Trad+qwen2.5:3b & 24 & 0.385 $\pm$ 0.195 & 0.604 $\pm$ 0.306 & 0.468 $\pm$ 0.233 & [0.374, 0.559] & 1.62 & 58.1s \\
-Hybrid\_Trad\_Plus\_LLM & Trad+gemma-4-31b-it & 24 & 0.808 $\pm$ 0.216 & 0.850 $\pm$ 0.217 & 0.804 $\pm$ 0.179 & [0.735, 0.874] & 0.50 & 89.1s \\
-Hybrid\_Trad\_Plus\_LLM & Trad+gemini-3.5-flash-lite & 24 & 0.910 $\pm$ 0.177 & 0.917 $\pm$ 0.190 & 0.896 $\pm$ 0.162 & [0.827, 0.956] & 0.29 & 12.7s \\
+Traditional & Nmap+WhatWeb & 8 & 1.000 $\pm$ 0.000 & 0.642 $\pm$ 0.183 & 0.769 $\pm$ 0.126 & [0.694, 0.853] & 1/8 (12.5\%) & 0.00 & -- & 14.4s \\
+Hybrid\_Trad\_Plus\_LLM & Trad+qwen2.5:3b & 24 & 0.385 $\pm$ 0.195 & 0.604 $\pm$ 0.306 & 0.468 $\pm$ 0.233 & [0.374, 0.559] & 0/8 (0.0\%) & 1.62 & 1430 & 58.1s \\
+Hybrid\_Trad\_Plus\_LLM & Trad+gemma-4-31b-it & 24 & 0.808 $\pm$ 0.216 & 0.850 $\pm$ 0.217 & 0.804 $\pm$ 0.179 & [0.735, 0.874] & 3/8 (37.5\%) & 0.50 & 1525 & 89.1s \\
+Hybrid\_Trad\_Plus\_LLM & Trad+gemini-3.5-flash-lite & 24 & 0.910 $\pm$ 0.177 & 0.917 $\pm$ 0.190 & 0.896 $\pm$ 0.162 & [0.827, 0.956] & 6/8 (75.0\%) & 0.29 & 1492 & 12.7s \\
 \bottomrule
 \end{tabular}%
 }
