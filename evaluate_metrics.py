@@ -63,6 +63,30 @@ def bootstrap_ci(values: np.ndarray, n_boot: int = 5000, seed: int = 42) -> tupl
     return (float(lo), float(hi))
 
 
+def select_balanced(df: pd.DataFrame, k: int = 3) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Pre-declared selection rule for a balanced design.
+
+    For every (model, target) pair keep the first k completed trials in
+    chronological order (batch timestamp, then trial index). Traditional
+    scans are deterministic and keep one run per target. All other rows are
+    returned separately so they can be archived as excluded runs.
+    """
+    d = df.copy()
+    notes = d["Notes"].astype(str)
+    d["_batch"] = notes.str.extract(r"dir=([^;]+)")[0]
+    d["_ts"] = d["_batch"].str.extract(r"_(\d{8}_\d{6})Z")[0].fillna("")
+    d["_trial"] = pd.to_numeric(notes.str.extract(r"trial=(\d+)")[0], errors="coerce").fillna(1)
+    d["_order"] = range(len(d))
+    d = d.sort_values(["Model_or_Tool", "Target_Name", "_ts", "_trial", "_order"])
+    d["_rank"] = d.groupby(["Model_or_Tool", "Target_Name"]).cumcount()
+    limit = d["Workflow_Type"].eq("Traditional").map({True: 1, False: k})
+    keep_mask = d["_rank"] < limit
+    helper = ["_batch", "_ts", "_trial", "_rank"]
+    kept = d[keep_mask].sort_values("_order").drop(columns=helper + ["_order"])
+    dropped = d[~keep_mask].sort_values("_order").drop(columns=helper + ["_order"])
+    return kept, dropped
+
+
 def sort_models(models: list[str]) -> list[str]:
     rank = {m: i for i, m in enumerate(MODEL_ORDER)}
     return sorted(models, key=lambda m: (rank.get(m, 99), m))
@@ -102,6 +126,20 @@ def main() -> None:
         / (evaluated["Precision"] + evaluated["Recall"]).replace(0, float("nan"))
     )
     evaluated[["Precision", "Recall", "F1_Score"]] = evaluated[["Precision", "Recall", "F1_Score"]].fillna(0.0)
+
+    # 0. Balanced design: first 3 completed trials per (model, target), 1 per Traditional target
+    raw_n = len(evaluated)
+    evaluated, excluded = select_balanced(evaluated, k=3)
+    if not excluded.empty:
+        excluded.to_csv(base_dir / "excluded_runs.csv", index=False)
+        print(f"\n[+] Balanced selection: kept {len(evaluated)} of {raw_n} logged runs; "
+              f"{len(excluded)} surplus runs archived to excluded_runs.csv")
+        for _, r in excluded.iterrows():
+            print(f"    - excluded: {r['Model_or_Tool']} | {r['Target_Name']} | {r['Notes']}")
+    else:
+        print(f"\n[+] Balanced dataset verified: {len(evaluated)} runs (1 Traditional + 3x3 Hybrid per target)")
+    print("\n=== Runs per model x target (after selection) ===")
+    print(evaluated.groupby(["Target_Name", "Model_or_Tool"]).size().unstack(fill_value=0).to_string())
 
     # 1. Overall Summary Table
     grouped = evaluated.groupby(["Workflow_Type", "Model_or_Tool"], as_index=False).agg(
