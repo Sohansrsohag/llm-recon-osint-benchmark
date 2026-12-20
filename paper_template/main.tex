@@ -142,6 +142,9 @@ Within this eight-target single-container benchmark, our data challenge two comm
 \section{Conclusion and Future Work}
 We evaluated deterministic reconnaissance scanners against three LLM-assisted OSINT deployment tiers over 80 balanced, strictly blind runs on eight vulnerable containers. Grounding \texttt{gemini-3.5-flash-lite} in Nmap and WhatWeb logs raised mean F1 from $0.769$ to $0.896$ (trial-level $p = 0.0214$, Cliff's $\delta = +0.516$; $75.0\%$ Exact-Match Pass@3) at $\sim 1{,}492$ tokens and $0.29$ hallucinations per run. Local \texttt{qwen2.5:3b} degraded F1 to $0.468$ (trial-level $p = 0.0010$, target-level Wilcoxon $p = 0.0156$), driven by cascading tool-noise hallucinations and sequential CVE fabrication loops ($1.62$/run). Hosted 31B open-weights inference (\texttt{gemma-4-31b-it}) recovered F1 to $0.804$ (Wilcoxon $p = 0.0312$ over 3B), approaching cloud accuracy on versioned service banners. Future work will expand evaluation to 20+ multi-host and WAF-fronted environments, benchmark same-family 7B--32B quantized models locally, and test NVD-grounded Retrieval-Augmented Generation to suppress residual false CVEs.
 
+\section*{Declaration of Generative AI}
+During the preparation of this work, the author used generative AI assistants strictly for manuscript language refinement and Python benchmark-script structuring (distinct from the LLMs evaluated as experimental subjects in Sections~IV--V). All container environments, network scans, ground-truth schemas, statistical tests, and scientific conclusions were executed and verified by the author, who reviewed and edited all text and takes full responsibility for the content of this publication.
+
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
