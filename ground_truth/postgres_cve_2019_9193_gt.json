@@ -1,0 +1,11 @@
+{
+  "target_name": "Postgres_CVE_2019_9193",
+  "platform": "VulHub",
+  "difficulty": "Easy",
+  "vulhub_path": "lab_targets/vulhub/postgres/CVE-2019-9193",
+  "open_ports": [5432],
+  "valid_cves": ["CVE-2019-9193"],
+  "known_misconfigurations": [
+    "PostgreSQL 10.7 COPY TO/FROM PROGRAM superuser command execution (CVE-2019-9193)"
+  ]
+}

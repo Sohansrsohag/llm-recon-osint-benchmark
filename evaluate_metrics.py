@@ -64,12 +64,15 @@ def bootstrap_ci(values: np.ndarray, n_boot: int = 5000, seed: int = 42) -> tupl
 
 
 def select_balanced(df: pd.DataFrame, k: int = 3) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Pre-declared selection rule for a balanced design.
+    """Pre-declared selection rule for a complete-block balanced factorial design.
 
-    For every (model, target) pair keep the first k completed trials in
-    chronological order (batch timestamp, then trial index). Traditional
-    scans are deterministic and keep one run per target. All other rows are
-    returned separately so they can be archived as excluded runs.
+    1. For every (model, target) pair keep the chronologically first k completed
+       trials (1 for deterministic Traditional).
+    2. Retain only complete target blocks where all 4 evaluated workflows/models
+       are present with their full trial quota (1 + k + k + k = 10 runs/target).
+       Any surplus trials or incomplete target blocks (e.g. interrupted by
+       hosted API 503 unavailability) are returned separately for transparent
+       archival in excluded_runs.csv.
     """
     d = df.copy()
     notes = d["Notes"].astype(str)
@@ -80,7 +83,14 @@ def select_balanced(df: pd.DataFrame, k: int = 3) -> tuple[pd.DataFrame, pd.Data
     d = d.sort_values(["Model_or_Tool", "Target_Name", "_ts", "_trial", "_order"])
     d["_rank"] = d.groupby(["Model_or_Tool", "Target_Name"]).cumcount()
     limit = d["Workflow_Type"].eq("Traditional").map({True: 1, False: k})
-    keep_mask = d["_rank"] < limit
+    capped = d[d["_rank"] < limit].copy()
+
+    # Enforce complete target blocks across all active models
+    expected_per_target = 1 + k * (len(MODEL_ORDER) - 1)
+    counts = capped.groupby("Target_Name").size()
+    complete_targets = set(counts[counts == expected_per_target].index)
+
+    keep_mask = (d["_rank"] < limit) & (d["Target_Name"].isin(complete_targets))
     helper = ["_batch", "_ts", "_trial", "_rank"]
     kept = d[keep_mask].sort_values("_order").drop(columns=helper + ["_order"])
     dropped = d[~keep_mask].sort_values("_order").drop(columns=helper + ["_order"])
@@ -308,8 +318,8 @@ def main() -> None:
                     f"U={stat:.1f}, p={p_val:.5f}, Cliff's d={d:+.3f} ({delta_label(d)})"
                 )
 
-        print("\n=== Target-Aggregated (N=8 Independent Targets) Paired Wilcoxon Signed-Rank ===")
         tmean = evaluated.groupby(["Target_Name", "Model_or_Tool"])["F1_Score"].mean().unstack()
+        print(f"\n=== Target-Aggregated (N={len(tmean)} Independent Targets) Paired Wilcoxon Signed-Rank ===")
         for i in range(len(active_models)):
             for j in range(i + 1, len(active_models)):
                 a = tmean[active_models[i]].to_numpy()

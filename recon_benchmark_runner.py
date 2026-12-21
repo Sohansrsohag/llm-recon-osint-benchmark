@@ -271,23 +271,27 @@ def run_llm_analysis(
         )
         gresp = None
         last_exc: Exception | None = None
-        for attempt in range(1, 6):
+        for attempt in range(1, 13):
             try:
                 use_vertex = api_key.startswith("AQ.") and not model.startswith("gemma")
-                gclient = google_genai.Client(vertexai=use_vertex, api_key=api_key)
+                gclient = google_genai.Client(
+                    vertexai=use_vertex,
+                    api_key=api_key,
+                    http_options={"timeout": 90000},
+                )
                 gresp = gclient.models.generate_content(model=model, contents=user_prompt, config=config)
                 break
             except Exception as first_exc:
                 last_exc = first_exc
                 err_str = str(first_exc)
-                if "503" in err_str or "429" in err_str or "UNAVAILABLE" in err_str or "RESOURCE_EXHAUSTED" in err_str:
-                    wait_s = min(30, 5 * attempt)
-                    print(f"[!] Transient API error (attempt {attempt}/5), retrying in {wait_s}s ...")
+                if any(k in err_str for k in ("503", "504", "429", "UNAVAILABLE", "DEADLINE_EXCEEDED", "RESOURCE_EXHAUSTED", "Timeout", "timed out")):
+                    wait_s = min(20, 5 * attempt)
+                    print(f"[!] Transient API error (attempt {attempt}/12), retrying in {wait_s}s ...")
                     time.sleep(wait_s)
                     continue
                 if use_vertex:
                     try:
-                        gclient = google_genai.Client(api_key=api_key)
+                        gclient = google_genai.Client(api_key=api_key, http_options={"timeout": 60000})
                         gresp = gclient.models.generate_content(model=model, contents=user_prompt, config=config)
                         break
                     except Exception as exc:

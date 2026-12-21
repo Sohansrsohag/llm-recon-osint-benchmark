@@ -1,0 +1,16 @@
+\begin{table*}[t]
+\centering
+\caption{Impact of Deterministic NIST NVD 2.0 \& Port-Evidence Verification Guardrail (Pre $\to$ Post Guardrail)}
+\label{tab:nvd_guardrail}
+\resizebox{0.94\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Hybrid Model Tier} & \textbf{N} & \textbf{Mean Precision} & \textbf{Mean F1-Score} & \textbf{Avg Halluc. / Run} & \textbf{Exact-Match Pass@3} \\
+\midrule
+Trad+qwen2.5:3b & 30 & 0.408 $\to$ \textbf{1.000} & 0.474 $\to$ \textbf{0.782} & 1.50 $\to$ \textbf{0.00} ($-100\%$) & 0.0\% $\to$ \textbf{20.0\%} \\
+Trad+gemma-4-31b-it & 30 & 0.813 $\to$ \textbf{0.933} & 0.790 $\to$ \textbf{0.849} & 0.50 $\to$ \textbf{0.20} ($-60\%$) & 30.0\% $\to$ \textbf{40.0\%} \\
+Trad+gemini-3.5-flash-lite & 30 & 0.928 $\to$ \textbf{0.933} & 0.917 $\to$ \textbf{0.920} & 0.23 $\to$ \textbf{0.20} ($-14\%$) & 80.0\% $\to$ \textbf{80.0\%} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

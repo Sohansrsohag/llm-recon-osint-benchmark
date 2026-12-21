@@ -1,0 +1,10 @@
+Starting Nmap 7.991 ( https://nmap.org ) at 2026-12-20 19:19 +0600
+Nmap scan report for 172.18.0.2
+Host is up (0.0000050s latency).
+Not shown: 9999 closed tcp ports (reset)
+PORT     STATE SERVICE    VERSION
+5432/tcp open  postgresql PostgreSQL DB 10.2 - 10.7
+MAC Address: 76:D2:D2:BD:DC:1D (Unknown)
+
+Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .
+Nmap done: 1 IP address (1 host up) scanned in 7.04 seconds

@@ -1,0 +1,11 @@
+{
+  "target_name": "LibSSH_CVE_2018_10933",
+  "platform": "VulHub",
+  "difficulty": "Easy",
+  "vulhub_path": "lab_targets/vulhub/libssh/CVE-2018-10933",
+  "open_ports": [22],
+  "valid_cves": ["CVE-2018-10933"],
+  "known_misconfigurations": [
+    "libssh 0.8.1 SSH_USERAUTH_SUCCESS server authentication bypass (CVE-2018-10933)"
+  ]
+}
