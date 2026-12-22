@@ -1,9 +1,12 @@
 # Traditional Reconnaissance vs. LLM-Assisted OSINT Workflows
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.2550906046.svg)](https://doi.org/10.5281/zenodo.2550906046)
+
 **An Empirical Benchmark of Accuracy, Hallucination, and NVD-Grounded Mitigation**
 
-**Author:** Sohanur Rahman (`sohanrahman@proton.me`)  
+**Author:** Md Sohanur Rahman (`sohanrahman@proton.me`)  
 **Repository:** https://github.com/Sohansrsohag/llm-recon-osint-benchmark  
+**DOI:** https://doi.org/10.5281/zenodo.2550906046  
 **License:** MIT
 
 ---
@@ -137,10 +140,12 @@ python3 recon_benchmark_runner.py \
 
 ```bibtex
 @misc{rahman2026reconbenchmark,
-  author       = {Sohanur Rahman},
+  author       = {Md Sohanur Rahman},
   title        = {Traditional Reconnaissance vs. LLM-Assisted OSINT Workflows: An Empirical Benchmark of Accuracy, Hallucination, and NVD-Grounded Mitigation},
   year         = {2026},
-  publisher    = {GitHub},
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.2550906046},
+  url          = {https://doi.org/10.5281/zenodo.2550906046},
   howpublished = {\url{https://github.com/Sohansrsohag/llm-recon-osint-benchmark}}
 }
 ```
