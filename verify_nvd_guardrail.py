@@ -300,7 +300,7 @@ def score_predictions(pred_ports: set[int], pred_cves: set[str], gt: dict[str, A
 
 def main() -> None:
     base_dir = Path(__file__).resolve().parent
-    csv_path = base_dir / "02_Experiment_Tracking_Template.csv"
+    csv_path = base_dir / "benchmark_results.csv"
     cache_path = base_dir / "nvd_cache.json"
 
     df = pd.read_csv(csv_path)

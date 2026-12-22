@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Q1-Grade Statistical Evaluation & Publication Plot Generator.
-Reads 02_Experiment_Tracking_Template.csv and produces:
+Reads benchmark_results.csv and produces:
   1. Overall Mean +/- SD + 95% Bootstrap CI + Pass@3 + Token Efficiency table (paper_template/results_table.tex).
   2. Per-Target F1 & Hallucination breakdown table (paper_template/target_breakdown_table.tex).
   3. Per-Difficulty breakdown table (paper_template/difficulty_table.tex).
@@ -104,7 +104,7 @@ def sort_models(models: list[str]) -> list[str]:
 
 def main() -> None:
     base_dir = Path(__file__).resolve().parent
-    csv_path = base_dir / "02_Experiment_Tracking_Template.csv"
+    csv_path = base_dir / "benchmark_results.csv"
     if not csv_path.exists():
         raise FileNotFoundError(f"CSV file not found: {csv_path}")
 

@@ -383,7 +383,7 @@ def run_llm_analysis(
 
 
 def append_to_csv(csv_path: Path, row: dict[str, Any]) -> None:
-    """Append a structured benchmark record to 02_Experiment_Tracking_Template.csv."""
+    """Append a structured benchmark record to benchmark_results.csv."""
     fieldnames = [
         "Target_Name",
         "Platform",
@@ -465,7 +465,7 @@ def main() -> None:
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%SZ")
     output_dir = base_dir / "experiment_results" / f"{args.target_name}_{args.workflow}_{timestamp}"
     output_dir.mkdir(parents=True, exist_ok=True)
-    csv_path = base_dir / "02_Experiment_Tracking_Template.csv"
+    csv_path = base_dir / "benchmark_results.csv"
 
     # Reproducibility metadata
     metadata = {

@@ -82,7 +82,7 @@ All 9 VulHub targets correspond to official [VulHub](https://github.com/vulhub/v
 ├── generate_paper_figures.py            # Generates 300-DPI architecture & failure case-study figures
 ├── reproduce_replay.sh                  # 1-command deterministic LLM replay over archived_scans/
 ├── check_ai_writing.py                  # Automated IEEE/ACM prose & WP:AISIGNS checker
-├── 02_Experiment_Tracking_Template.csv  # Balanced 100-run primary dataset (10 targets x 10 runs)
+├── benchmark_results.csv                # Balanced 100-run primary dataset (10 targets x 10 runs)
 ├── excluded_runs.csv                    # 24 surplus / API-interrupted partial-block runs archived transparently
 ├── nvd_cache.json                       # Cached official NIST NVD 2.0 CPE metadata for offline verification
 ├── archived_scans/                      # Sanitized Nmap & WhatWeb baseline outputs for all 10 targets
