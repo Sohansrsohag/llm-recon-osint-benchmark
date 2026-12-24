@@ -7,7 +7,6 @@ authors:
     family-names: "Rahman"
     email: "sohanrahman@proton.me"
 repository-code: "https://github.com/Sohansrsohag/llm-recon-osint-benchmark"
-doi: "10.5281/zenodo.2550906046"
 license: MIT
 version: "1.0.0"
 date-released: "2026-12-22"

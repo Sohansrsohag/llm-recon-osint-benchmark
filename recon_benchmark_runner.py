@@ -143,6 +143,15 @@ def parse_llm_json(raw_text: str) -> tuple[dict[str, Any] | None, bool]:
         return None, False
 
 
+def recover_partial_predictions(raw_text: str) -> tuple[set[int], set[str]]:
+    """Recover emitted ports and complete CVE tokens from truncated/malformed LLM outputs."""
+    cleaned = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.DOTALL).strip()
+    ports = {int(p) for p in re.findall(r'"port"\s*:\s*(\d+)', cleaned)}
+    tail_trimmed = re.sub(r'"cve_id"\s*:\s*"CVE-[0-9-]*$', "", cleaned)
+    cves = {m.upper() for m in re.findall(r"CVE-\d{4}-\d{4,7}", tail_trimmed, re.IGNORECASE)}
+    return ports, cves
+
+
 def score_against_ground_truth(
     gt: dict[str, Any],
     discovered_ports: set[int],
@@ -202,7 +211,7 @@ def run_traditional_recon(target_ip: str, output_dir: Path, run_nikto: bool = Fa
     (output_dir / "nmap_raw.txt").write_text(nmap_res["stdout"] or nmap_res["stderr"], encoding="utf-8")
 
     open_ports = sorted(parse_nmap_ports(nmap_res["stdout"]))
-    web_port = next((p for p in (80, 8080, 3000, 8000, 443) if p in open_ports), 80)
+    web_port = next((p for p in (80, 8080, 3000, 8000, 8161, 9001, 443) if p in open_ports), 80)
     scheme = "https" if web_port == 443 else "http"
     whatweb_url = f"{scheme}://{target_ip}" if web_port in (80, 443) else f"{scheme}://{target_ip}:{web_port}"
 
@@ -360,6 +369,8 @@ def run_llm_analysis(
 
     discovered_ports: set[int] = set()
     discovered_cves: set[str] = set()
+    raw_ports: set[int] = set()
+    raw_cves: set[str] = set()
     if parsed_json:
         for svc in parsed_json.get("discovered_services", []):
             if isinstance(svc, dict) and str(svc.get("port", "")).isdigit():
@@ -367,6 +378,9 @@ def run_llm_analysis(
         for cve in parsed_json.get("candidate_cves", []):
             if isinstance(cve, dict) and cve.get("cve_id"):
                 discovered_cves.add(str(cve["cve_id"]).strip().upper())
+        raw_ports, raw_cves = discovered_ports, discovered_cves
+    else:
+        raw_ports, raw_cves = recover_partial_predictions(raw_text)
 
     return {
         "trial": trial_idx,
@@ -379,6 +393,8 @@ def run_llm_analysis(
         "estimated_cost_usd": est_cost,
         "discovered_ports": sorted(discovered_ports),
         "discovered_cves": sorted(discovered_cves),
+        "raw_ports": sorted(raw_ports),
+        "raw_cves": sorted(raw_cves),
     }
 
 
@@ -560,6 +576,15 @@ def main() -> None:
 
         if gt_data:
             scores = score_against_ground_truth(gt_data, discovered_ports, discovered_cves)
+            if args.workflow in ("LLM_Raw", "Hybrid_Trad_Plus_LLM") and not llm_res["json_valid"]:
+                raw_scores = score_against_ground_truth(
+                    gt_data, set(llm_res["raw_ports"]), set(llm_res["raw_cves"])
+                )
+                scores["Hallucination_Count"] = raw_scores["Hallucination_Count"]
+                htype = raw_scores["Hallucination_Type"]
+                scores["Hallucination_Type"] = (
+                    f"{htype}; TruncatedJSON" if htype != "None" else "TruncatedJSON"
+                )
             row.update(scores)
             print(
                 f"[+] Trial {trial_idx} Auto-Score -> P={scores['Precision']} "

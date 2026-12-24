@@ -1,12 +1,9 @@
 # Traditional Reconnaissance vs. LLM-Assisted OSINT Workflows
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.2550906046.svg)](https://doi.org/10.5281/zenodo.2550906046)
-
 **An Empirical Benchmark of Accuracy, Hallucination, and NVD-Grounded Mitigation**
 
 **Author:** Md Sohanur Rahman (`sohanrahman@proton.me`)  
 **Repository:** https://github.com/Sohansrsohag/llm-recon-osint-benchmark  
-**DOI:** https://doi.org/10.5281/zenodo.2550906046  
 **License:** MIT
 
 ---
@@ -29,7 +26,7 @@ This repository provides the complete, artifact-evaluation-ready benchmark harne
 | Workflow | Model / Tool | Runs | Precision | Recall | F1-Score | 95% CI (F1) | Pass@3 (`F1=1`) | Avg Halluc. | Avg Tokens | Avg Time |
 |---|---|---:|---:|---:|---:|---|---:|---:|---:|---:|
 | Traditional | `Nmap+WhatWeb` | 10 | `1.000 ± 0.000` | `0.613 ± 0.172` | `0.749 ± 0.119` | `[0.689, 0.824]` | `1/10 (10.0%)` | `0.00` | `--` | `12.5s` |
-| Hybrid (Local 3B) | `Trad+qwen2.5:3b` | 30 | `0.408 ± 0.180` | `0.583 ± 0.276` | `0.474 ± 0.208` | `[0.398, 0.544]` | `0/10 (0.0%)` | `1.50` | `1,293` | `51.2s` |
+| Hybrid (Local 3B) | `Trad+qwen2.5:3b` | 30 | `0.408 ± 0.180` | `0.583 ± 0.276` | `0.474 ± 0.208` | `[0.398, 0.544]` | `0/10 (0.0%)` | `3.17` | `1,293` | `51.2s` |
 | Hybrid (Open 31B) | `Trad+gemma-4-31b-it` | 30 | `0.813 ± 0.207` | `0.830 ± 0.228` | `0.790 ± 0.165` | `[0.732, 0.849]` | `3/10 (30.0%)` | `0.50` | `1,384` | `109.2s`* |
 | Hybrid (Cloud Lite) | `Trad+gemini-3.5-flash-lite` | 30 | `0.928 ± 0.162` | `0.933 ± 0.173` | **`0.917 ± 0.150`** | **`[0.861, 0.966]`** | **`8/10 (80.0%)`** | `0.23` | `1,366` | **`10.6s`** |
 
@@ -39,7 +36,7 @@ This repository provides the complete, artifact-evaluation-ready benchmark harne
 
 | Hybrid Model Tier | Runs | Mean Precision (Pre $\to$ Post) | Mean F1-Score (Pre $\to$ Post) | Avg Halluc./Run (Pre $\to$ Post) | Exact-Match Pass@3 |
 |---|---:|---|---|---|---|
-| `Trad+qwen2.5:3b` | 30 | `0.408` $\to$ **`1.000`** | `0.474` $\to$ **`0.782`** (`+0.308`) | `1.50` $\to$ **`0.00` (`-100%`)** | `0.0%` $\to$ **`20.0%`** |
+| `Trad+qwen2.5:3b` | 30 | `0.408` $\to$ **`1.000`** | `0.474` $\to$ **`0.782`** (`+0.308`) | `3.17` $\to$ **`0.00` (`-100%`)** | `0.0%` $\to$ **`20.0%`** |
 | `Trad+gemma-4-31b-it` | 30 | `0.813` $\to$ **`0.933`** | `0.790` $\to$ **`0.849`** (`+0.059`) | `0.50` $\to$ **`0.20` (`-60%`)** | `30.0%` $\to$ **`40.0%`** |
 | `Trad+gemini-3.5-flash-lite` | 30 | `0.928` $\to$ **`0.933`** | `0.917` $\to$ **`0.920`** (`+0.003`) | `0.23` $\to$ **`0.20` (`-14%`)** | `80.0%` $\to$ **`80.0%`** |
 
@@ -108,6 +105,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 python3 evaluate_metrics.py
+python3 verify_nvd_guardrail.py
 python3 generate_paper_figures.py
 ```
 
@@ -143,9 +141,6 @@ python3 recon_benchmark_runner.py \
   author       = {Md Sohanur Rahman},
   title        = {Traditional Reconnaissance vs. LLM-Assisted OSINT Workflows: An Empirical Benchmark of Accuracy, Hallucination, and NVD-Grounded Mitigation},
   year         = {2026},
-  publisher    = {Zenodo},
-  doi          = {10.5281/zenodo.2550906046},
-  url          = {https://doi.org/10.5281/zenodo.2550906046},
   howpublished = {\url{https://github.com/Sohansrsohag/llm-recon-osint-benchmark}}
 }
 ```

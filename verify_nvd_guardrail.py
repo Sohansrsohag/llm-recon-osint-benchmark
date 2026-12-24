@@ -56,18 +56,18 @@ PRODUCT_ALIASES: dict[str, list[str]] = {
     "log4j": ["log4j"],
 }
 
-# Patterns to extract explicit (canonical_cpe_product, version_string) from confirmed scanner banners
+# Patterns to extract explicit (canonical_cpe_product, version_lo, version_hi) from confirmed scanner banners
 BANNER_VERSION_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
-    ("http_server", re.compile(r"Apache(?:\s+httpd|/)\s*(\d+\.\d+\.\d+)", re.I)),
-    ("redis", re.compile(r"Redis(?:\s+kv\s+store|\s+server)?\s+v?(\d+\.\d+\.\d+)", re.I)),
-    ("samba", re.compile(r"Samba(?:\s+smbd)?\s+(\d+\.\d+\.\d+)", re.I)),
-    ("tomcat", re.compile(r"Apache\s+Tomcat[/\s]+(\d+\.\d+\.\d+)", re.I)),
-    ("postgresql", re.compile(r"PostgreSQL(?:\s+DB)?\s+(\d+\.\d+(?:\.\d+)?)", re.I)),
-    ("libssh", re.compile(r"libssh[_/\s-]+(\d+\.\d+(?:\.\d+)?)", re.I)),
-    ("supervisor", re.compile(r"Supervisor(?:d)?[/\s]+(\d+\.\d+(?:\.\d+)?)", re.I)),
-    ("jetty", re.compile(r"Jetty[\s(/]+(\d+\.\d+\.\d+)", re.I)),
-    ("struts", re.compile(r"Struts(?:\s*2)?[/\s]+(\d+\.\d+\.\d+)", re.I)),
-    ("activemq", re.compile(r"ActiveMQ[/\s]+(\d+\.\d+\.\d+)", re.I)),
+    ("http_server", re.compile(r"Apache(?:\s+httpd|/)\s*(\d+\.\d+\.\d+)(?:\s*-\s*(\d+\.\d+\.\d+))?", re.I)),
+    ("redis", re.compile(r"Redis(?:\s+kv\s+store|\s+server)?\s+v?(\d+\.\d+\.\d+)(?:\s*-\s*(\d+\.\d+\.\d+))?", re.I)),
+    ("samba", re.compile(r"Samba(?:\s+smbd)?\s+(\d+\.\d+\.\d+)(?:\s*-\s*(\d+\.\d+\.\d+))?", re.I)),
+    ("tomcat", re.compile(r"Apache\s+Tomcat[/\s]+(\d+\.\d+\.\d+)(?:\s*-\s*(\d+\.\d+\.\d+))?", re.I)),
+    ("postgresql", re.compile(r"PostgreSQL(?:\s+DB)?\s+(\d+\.\d+(?:\.\d+)?)(?:\s*-\s*(\d+\.\d+(?:\.\d+)?))?", re.I)),
+    ("libssh", re.compile(r"libssh[_/\s-]+(\d+\.\d+(?:\.\d+)?)(?:\s*-\s*(\d+\.\d+(?:\.\d+)?))?", re.I)),
+    ("supervisor", re.compile(r"Supervisor(?:d)?[/\s]+(\d+\.\d+(?:\.\d+)?)(?:\s*-\s*(\d+\.\d+(?:\.\d+)?))?", re.I)),
+    ("jetty", re.compile(r"Jetty[\s(/]+(\d+\.\d+\.\d+)(?:\s*-\s*(\d+\.\d+\.\d+))?", re.I)),
+    ("struts", re.compile(r"Struts(?:\s*2)?[/\s]+(\d+\.\d+\.\d+)(?:\s*-\s*(\d+\.\d+\.\d+))?", re.I)),
+    ("activemq", re.compile(r"ActiveMQ[/\s]+(\d+\.\d+\.\d+)(?:\s*-\s*(\d+\.\d+\.\d+))?", re.I)),
 ]
 
 TARGET_TO_GT: dict[str, str] = {
@@ -91,16 +91,30 @@ def parse_ver(v: str) -> tuple[int, ...]:
     return tuple(int(x) for x in nums[:4]) if nums else ()
 
 
-def version_in_range(ver: str, rule: dict[str, Any]) -> bool:
-    pv = parse_ver(ver)
-    if not pv:
+def _pad_ver(a: tuple[int, ...], b: tuple[int, ...]) -> tuple[tuple[int, ...], tuple[int, ...]]:
+    ln = max(len(a), len(b))
+    return a + (0,) * (ln - len(a)), b + (0,) * (ln - len(b))
+
+
+def version_in_range(ver: str | tuple[str, str], rule: dict[str, Any]) -> bool:
+    """Check whether a point version or banner range [lo, hi] overlaps a NIST NVD CPE rule."""
+    if isinstance(ver, tuple):
+        lo_s, hi_s = ver
+    else:
+        lo_s, hi_s = ver, ver
+    lo = parse_ver(lo_s)
+    hi = parse_ver(hi_s) or lo
+    if not lo:
         return True
+
     exact = rule.get("exact")
     if exact and exact not in ("*", "-"):
         ev = parse_ver(exact)
         if ev:
-            return pv == ev
-    has_bounds = False
+            lo_p, ev_p = _pad_ver(lo, ev)
+            hi_p, _ = _pad_ver(hi, ev)
+            return lo_p <= ev_p <= hi_p
+
     for key, op in [
         ("start_inc", ">="),
         ("start_exc", ">"),
@@ -109,23 +123,22 @@ def version_in_range(ver: str, rule: dict[str, Any]) -> bool:
     ]:
         b = rule.get(key)
         if b:
-            has_bounds = True
             bv = parse_ver(b)
             if not bv:
                 continue
-            # Pad to equal length for fair tuple comparison
-            ln = max(len(pv), len(bv))
-            a_t = pv + (0,) * (ln - len(pv))
-            b_t = bv + (0,) * (ln - len(bv))
-            if op == ">=" and not (a_t >= b_t):
+            # Interval [lo, hi] overlaps rule bound iff:
+            # lower bound of rule <= hi (strictly < for start_exc) and upper bound >= lo (strictly > for end_exc)
+            hi_p, bv_p = _pad_ver(hi, bv)
+            lo_p, _ = _pad_ver(lo, bv)
+            if op == ">=" and not (hi_p >= bv_p):
                 return False
-            if op == ">" and not (a_t > b_t):
+            if op == ">" and not (hi_p > bv_p):
                 return False
-            if op == "<=" and not (a_t <= b_t):
+            if op == "<=" and not (lo_p <= bv_p):
                 return False
-            if op == "<" and not (a_t < b_t):
+            if op == "<" and not (lo_p < bv_p):
                 return False
-    return True if has_bounds or exact in ("*", "-", None) else True
+    return True
 
 
 def fetch_nvd_cve(cve_id: str) -> dict[str, Any]:
@@ -170,39 +183,60 @@ def fetch_nvd_cve(cve_id: str) -> dict[str, Any]:
     return {"exists": True, "cpe_rules": cpe_rules, "description": en_desc[:300]}
 
 
-def build_confirmed_scanner_evidence(nmap_raw: str, whatweb_raw: str) -> tuple[set[int], str, dict[str, str]]:
-    """Extract open TCP ports, confirmed (non-'?') banner text, and explicit product versions."""
+def build_confirmed_scanner_evidence(
+    nmap_raw: str, whatweb_raw: str
+) -> tuple[set[int], str, dict[str, tuple[str, str]]]:
+    """Extract open TCP ports, confirmed banner text (filtering '?' and HTTP-contradicted guesses), and versions."""
     open_ports: set[int] = set()
-    confirmed_lines: list[str] = []
+    port_records: list[tuple[int, str, str, bool]] = []
+    script_lines: list[str] = []
+    http_confirmed_ports: set[int] = set()
     port_line_re = re.compile(r"^(\d+)/tcp\s+open\s+(\S+)\s*(.*)$")
 
+    current_port: int | None = None
     for line in nmap_raw.splitlines():
-        m = port_line_re.match(line.strip())
+        s = line.strip()
+        m = port_line_re.match(s)
         if m:
-            port_num = int(m.group(1))
+            current_port = int(m.group(1))
             svc = m.group(2)
             banner = m.group(3)
-            open_ports.add(port_num)
-            # Filter out Nmap uncertain service guesses ending with '?' unless banner is non-empty
-            if svc.endswith("?"):
-                if banner.strip():
-                    confirmed_lines.append(banner)
-            else:
-                confirmed_lines.append(f"{svc} {banner}")
-        elif line.strip().startswith("|"):
-            # Keep NSE script metadata lines (e.g., http-title, http-auth, mqtt-subscribe)
-            confirmed_lines.append(line.strip())
+            open_ports.add(current_port)
+            port_records.append((current_port, svc, banner, False))
+        elif s.startswith("|"):
+            script_lines.append(s)
+            if current_port is not None and (s.startswith("|_http-") or s.startswith("| http-")):
+                http_confirmed_ports.add(current_port)
 
+    if whatweb_raw and not whatweb_raw.strip().startswith("ERROR Opening:"):
+        for wm in re.finditer(r"https?://[^:\s/]+:(\d+)", whatweb_raw):
+            http_confirmed_ports.add(int(wm.group(1)))
+
+    confirmed_lines: list[str] = []
+    for port_num, svc, banner, _ in port_records:
+        # Filter uncertain '?' Nmap guesses and non-HTTP service misidentifications contradicted by HTTP probes
+        http_contradiction = port_num in http_confirmed_ports and not (
+            "http" in svc.lower() or "ssl" in svc.lower()
+        )
+        if svc.endswith("?") or http_contradiction:
+            if banner.strip() and not http_contradiction:
+                confirmed_lines.append(banner)
+        else:
+            confirmed_lines.append(f"{svc} {banner}")
+
+    confirmed_lines.extend(script_lines)
     if whatweb_raw and not whatweb_raw.strip().startswith("ERROR Opening:"):
         confirmed_lines.append(whatweb_raw)
 
     evidence_text = "\n".join(confirmed_lines).lower()
-    detected_versions: dict[str, str] = {}
+    detected_versions: dict[str, tuple[str, str]] = {}
     full_confirmed = "\n".join(confirmed_lines)
     for prod_key, pat in BANNER_VERSION_PATTERNS:
         vm = pat.search(full_confirmed)
         if vm:
-            detected_versions[prod_key] = vm.group(1)
+            lo = vm.group(1)
+            hi = vm.group(2) or lo
+            detected_versions[prod_key] = (lo, hi)
 
     return open_ports, evidence_text, detected_versions
 
@@ -240,7 +274,7 @@ def parse_or_recover_llm_output(raw_text: str) -> tuple[set[int], list[str], boo
 def verify_cve_against_nvd(
     cve_id: str,
     evidence_text: str,
-    detected_versions: dict[str, str],
+    detected_versions: dict[str, tuple[str, str]],
     nvd_entry: dict[str, Any],
 ) -> bool:
     """G3 + G4: Verify CVE syntax, NVD existence, confirmed product presence, and version range."""

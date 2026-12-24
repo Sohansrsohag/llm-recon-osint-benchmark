@@ -122,14 +122,14 @@ def make_case_study_figure(out_path: Path) -> None:
     draw_box(
         ax1, 0.03, 0.66, 0.94, 0.25,
         "Blind Scanner Input (Nmap + WhatWeb)",
-        "Nmap: 8080/tcp open nagios-nsca? [Uncertain '?' probe fallback]\n"
+        "Nmap: 8080/tcp open nagios-nsca Nagios NSCA [Misidentified non-HTTP probe]\n"
         "WhatWeb: http://172.18.0.2:8080 [200 OK] Java, JSESSIONID (Spring 5.3.17 hidden)",
         fc="#f1f5f9", ec="#475569", title_fs=8.3, body_fs=7.4,
     )
     draw_box(
         ax1, 0.03, 0.35, 0.94, 0.26,
         "Raw Local 3B (qwen2.5:3b) -> F1 = 0.400, Halluc. = 2",
-        '• Trusts noisy "nagios-nsca?" probe without cross-checking HTTP evidence\n'
+        '• Trusts misidentified "nagios-nsca" probe without cross-checking HTTP evidence\n'
         '• Fabricates unrelated CVEs: "CVE-2017-15719", "CVE-2017-15718" (Trial 1);\n'
         '  "CVE-2017-15159", "CVE-2017-15160" (Trials 2-3) [Cloud & 31B emit 0 CVEs]',
         fc="#fef2f2", ec="#dc2626", title_color="#b91c1c", title_fs=8.3, body_fs=7.4,
@@ -137,7 +137,7 @@ def make_case_study_figure(out_path: Path) -> None:
     draw_box(
         ax1, 0.03, 0.04, 0.94, 0.26,
         "Post-Guardrail (NIST NVD Rule G4) -> F1 = 0.667, Halluc. = 0",
-        "• Excludes unconfirmed '?' probe ('nagios-nsca?') from confirmed product set\n"
+        "• HTTP NSE/WhatWeb evidence overrides misidentified 'nagios-nsca' port label\n"
         "• NVD CPE lookup for CVE-2017-15719 / 15159 -> product mismatch vs. Java HTTP\n"
         "• Rejects both fabricated CVEs; retains verified TCP port 8080 (0 false alerts)",
         fc="#ecfdf5", ec="#059669", title_color="#047857", title_fs=8.3, body_fs=7.4,
@@ -157,7 +157,7 @@ def make_case_study_figure(out_path: Path) -> None:
     )
     draw_box(
         ax2, 0.03, 0.35, 0.94, 0.26,
-        "Raw Local 3B (qwen2.5:3b) -> F1 = 0.000 (Truncated at 1,024 Tokens)",
+        "Raw Local 3B (qwen2.5:3b) -> F1 = 0.000, Halluc. = 16.7/run (Truncated)",
         '• Enumerates ports [1883, 5005, 5672, 8161], then enters degeneration loop:\n'
         '• "CVE-2021-44228", "CVE-2021-45046", "CVE-2021-45105", "CVE-2021-45106" ...\n'
         '  ... "CVE-2021-45118", "CVE-2021-4 [Broken JSON -> 100% parse failure]',

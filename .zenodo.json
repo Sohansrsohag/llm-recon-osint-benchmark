@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "creators": [
     {
-      "name": "Rahman, Sohanur"
+      "name": "Rahman, Md Sohanur"
     }
   ],
   "description": "Reproducible, strictly blind empirical benchmark and deterministic NIST NVD 2.0 CPE verification guardrail comparing traditional reconnaissance scanners (Nmap + WhatWeb) against hybrid LLM-assisted OSINT workflows across local 3B open-weights (qwen2.5:3b), hosted 31B open-weights (gemma-4-31b-it), and commercial cloud (gemini-3.5-flash-lite) deployment tiers over 100 complete-block balanced runs on 10 multi-protocol containerized vulnerable environments.",

@@ -365,7 +365,7 @@ def main() -> None:
         ax1.bar([i + width for i in x], grouped["F1_mean"], yerr=grouped["F1_sd"].fillna(0), width=width, capsize=3, label="F1-Score")
         ax1.set_xticks(x)
         ax1.set_xticklabels(short_labels, fontsize=8.5)
-        ax1.set_ylim(0, 1.15)
+        ax1.set_ylim(0, 1.20)
         ax1.set_ylabel("Score (Mean ± SD)")
         ax1.set_title("(a) Accuracy Metrics Across Workflows & Model Scales")
         ax1.grid(axis="y", linestyle="--", alpha=0.4)
@@ -374,17 +374,19 @@ def main() -> None:
         ax2.bar([i - 0.18 for i in x], grouped["Halluc_mean"], width=0.34, color="#d62728", label="Avg Hallucinations / Run")
         ax2.set_xticks(x)
         ax2.set_xticklabels(short_labels, fontsize=8.5)
+        ax2.set_ylim(0, max(3.9, float(grouped["Halluc_mean"].max()) * 1.22))
         ax2.set_ylabel("Avg Hallucinations / Run", color="#d62728")
         ax2.set_title("(b) Hallucination Rate vs. Execution Time")
         ax2.grid(axis="y", linestyle="--", alpha=0.4)
 
         ax2_r = ax2.twinx()
         ax2_r.plot(x, grouped["Time_mean"], color="#1f77b4", marker="o", linewidth=2, label="Avg Time (s)")
+        ax2_r.set_ylim(0, max(125.0, float(grouped["Time_mean"].max()) * 1.15))
         ax2_r.set_ylabel("Avg Execution Time (s)", color="#1f77b4")
 
         lines1, labels1 = ax2.get_legend_handles_labels()
         lines2, labels2 = ax2_r.get_legend_handles_labels()
-        ax2.legend(lines1 + lines2, labels1 + labels2, loc="upper left", fontsize=8)
+        ax2.legend(lines1 + lines2, labels1 + labels2, loc="upper right", fontsize=8)
 
         plt.tight_layout()
         chart_path = base_dir / "paper_template" / "fig_performance_comparison.png"
