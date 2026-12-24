@@ -19,7 +19,8 @@ SUBMISSION_COVER_LETTER_AND_AI_DECLARATION.md
 ground_truth/funbox_gt.json
 ground_truth/gitlab_cve_2021_22205_gt.json
 
-# LaTeX Build Artifacts
+# LaTeX Build & Overleaf Upload Artifacts
+paper_template.zip
 *.aux
 *.bbl
 *.blg
